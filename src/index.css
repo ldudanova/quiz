@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Цвета взяты из презентации: кремовый фон, тёмно-синий текст, золото */
+@theme {
+  --color-cream: #f7f4ea;
+  --color-navy: #1b2a4e;
+  --color-gold: #d4a520;
+  --color-gold-dark: #8a6508;
+  --color-mint: #d3f1df;
+  --font-display: Georgia, 'Times New Roman', serif;
+}
+
+@layer base {
+  body {
+    background: var(--color-cream);
+    color: var(--color-navy);
+  }
+  h1, h2 {
+    font-family: var(--font-display);
+  }
+  button:not(:disabled), summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
