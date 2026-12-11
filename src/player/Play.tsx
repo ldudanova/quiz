@@ -1,8 +1,12 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { rpc } from '../lib/api';
 import type { PlayerState } from '../lib/types';
 import { useLive, useTimeLeft, useWakeLock } from '../lib/useLive';
-import RatingTable from '../components/RatingTable';
+import RatingBoard from '../components/RatingBoard';
+import Confetti from '../components/Confetti';
+import { readSnapshot } from '../lib/rating';
+import { plural } from '../lib/format';
+import type { RatingSnapshot } from '../lib/types';
 import { Timer } from '../components/ui';
 import AnswerCard from './AnswerCard';
 
@@ -17,6 +21,7 @@ export default function Play({ token, onLost }: { token: string; onLost: () => v
 
   if (!s) return <p className="p-8 text-center">{error || 'Загрузка…'}</p>;
   const q = s.question;
+  const rating = readSnapshot(s.rating);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col p-4">
@@ -27,10 +32,12 @@ export default function Play({ token, onLost }: { token: string; onLost: () => v
       </header>
 
       <main className="flex flex-1 flex-col py-5">
-        {s.rating ? (
+        {rating?.final ? (
+          <Finale rating={rating} meId={s.me.id} />
+        ) : rating ? (
           <>
             <h1 className="mb-4 text-center text-3xl">Рейтинг</h1>
-            <RatingTable rows={s.rating} meId={s.me.id} />
+            <RatingBoard snapshot={rating} meId={s.me.id} />
           </>
         ) : !q ? (
           <Center emoji="✨" title="Ты в игре!">Ждём, когда ведущий начнёт</Center>
@@ -67,5 +74,28 @@ function Center({ emoji, title, children }: { emoji: string; title: string; chil
       <h2 className="text-2xl">{title}</h2>
       <p className="mt-2 text-navy/70">{children}</p>
     </div>
+  );
+}
+
+/** Квиз завершён: хлопушка, твоё место и итоговый рейтинг */
+function Finale({ rating, meId }: { rating: RatingSnapshot; meId: string }) {
+  const [shot, setShot] = useState(0);
+  const mine = rating.rows.find((r) => r.playerId === meId);
+  return (
+    <>
+      <Confetti shot={shot} />
+      <div className="mb-5 text-center">
+        <button
+          className="text-6xl transition-transform active:scale-90" onClick={() => setShot((n) => n + 1)}
+          aria-label="Ещё конфетти"
+        >
+          🎉
+        </button>
+        <h1 className="mt-2 text-3xl">Квиз завершён!</h1>
+        {mine && <p className="mt-1 text-lg">Ты на {mine.place} месте, {plural(mine.total, 'балл', 'балла', 'баллов')}</p>}
+      </div>
+      <RatingBoard snapshot={rating} meId={meId} />
+      <p className="mt-6 text-center text-navy/60">Спасибо за игру!</p>
+    </>
   );
 }

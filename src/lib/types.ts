@@ -62,6 +62,15 @@ export interface RatingRow {
   byBlock: number[];
 }
 
+/** Рейтинг, который ведущий открыл участникам */
+export interface RatingSnapshot {
+  /** Сыгранные блоки: index — номер в content.blocks и в RatingRow.byBlock */
+  blocks: { index: number; title: string }[];
+  rows: RatingRow[];
+  /** Квиз завершён: участники видят итоги и конфетти */
+  final: boolean;
+}
+
 export interface Round {
   opensAt: string;
   closesAt: string;
@@ -77,7 +86,7 @@ export interface PlayerState {
   closesAt: string | null;
   vals: Vals | null;
   final: boolean;
-  rating: RatingRow[] | null;
+  rating: RatingSnapshot | null;
 }
 export interface PublicQuestion {
   id: string;
@@ -94,7 +103,7 @@ export interface PublicQuestion {
 // Ответ quiz_lobby
 export interface LobbyState {
   title: string;
-  rating: RatingRow[] | null;
+  rating: RatingSnapshot | null;
   players: { name: string; avatar: string }[];
 }
 
@@ -123,7 +132,7 @@ export interface HostState {
   content: QuizContent;
   rulings: Rulings;
   current: string | null;
-  rating: RatingRow[] | null;
+  rating: RatingSnapshot | null;
   rounds: Record<string, Round>;
   players: HostPlayer[];
   answers: Answer[];

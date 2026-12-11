@@ -2,7 +2,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { errorText, rpc } from '../lib/api';
 import { computeRating, pendingGroups } from '../lib/grade';
-import type { HostState, RatingRow } from '../lib/types';
+import type { HostState } from '../lib/types';
+import { buildSnapshot, readSnapshot, snapshotSignature } from '../lib/rating';
+import Confetti from '../components/Confetti';
 import { useLive, useTimeLeft, useWakeLock } from '../lib/useLive';
 import { ErrorText, goldBtn, secondaryBtn } from '../components/ui';
 import PlayersPanel from './PlayersPanel';
@@ -13,8 +15,6 @@ import ReviewList from './ReviewList';
 
 export type Act = (fn: string, args?: Record<string, unknown>) => Promise<boolean>;
 type Tab = 'game' | 'review' | 'rating' | 'players' | 'questions';
-
-const signature = (rows: RatingRow[]) => rows.map((r) => `${r.playerId}:${r.total}:${r.name}`).join();
 
 export default function GamePage() {
   const { id = '' } = useParams();
@@ -47,6 +47,10 @@ export default function GamePage() {
     }
   };
 
+  const shown = readSnapshot(s?.rating);
+  /** Открыть участникам рейтинг; final — с итогами и конфетти */
+  const publish = (final: boolean) => act('quiz_set_rating', { p_rating: buildSnapshot(s!.content, s!.rounds, rating, final) });
+
   if (!s) return loadError ? <ErrorText>{loadError}</ErrorText> : <p>Загрузка…</p>;
 
   const tabs: [Tab, string][] = [
@@ -74,11 +78,14 @@ export default function GamePage() {
       </nav>
       <ErrorText>{error || loadError}</ErrorText>
 
-      {s.rating && (
+      {shown?.final && <Confetti />}
+      {shown && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-gold/25 p-4">
-          <p className="min-w-40 flex-1 font-semibold">Участники сейчас видят рейтинг</p>
-          {signature(s.rating) !== signature(rating) && (
-            <button className={goldBtn} disabled={busy} onClick={() => act('quiz_set_rating', { p_rating: rating })}>Обновить</button>
+          <p className="min-w-40 flex-1 font-semibold">
+            {shown.final ? '🎉 Квиз завершён: участники видят итоги' : 'Участники сейчас видят рейтинг'}
+          </p>
+          {snapshotSignature(shown) !== snapshotSignature(buildSnapshot(s.content, s.rounds, rating, shown.final)) && (
+            <button className={goldBtn} disabled={busy} onClick={() => publish(shown.final)}>Обновить</button>
           )}
           <button className={secondaryBtn} disabled={busy} onClick={() => act('quiz_set_rating', { p_rating: null })}>Скрыть</button>
         </div>
@@ -91,7 +98,7 @@ export default function GamePage() {
           : <p>Всё проверено 🎉 Сюда попадают тексты, которые не совпали с правильным ответом.</p>
       )}
       {tab === 'rating' && (
-        <RatingPanel s={s} rating={rating} pending={pending.length} isOpen={isOpen} busy={busy} act={act} goToReview={() => setTab('review')} />
+        <RatingPanel s={s} rating={rating} shown={shown} pending={pending.length} isOpen={isOpen} busy={busy} publish={publish} goToReview={() => setTab('review')} />
       )}
       {tab === 'players' && <PlayersPanel s={s} busy={busy} act={act} />}
       {tab === 'questions' && (
